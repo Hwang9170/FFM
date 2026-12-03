@@ -161,6 +161,13 @@ setScenario('medium');resize();setPlay(true);
   if(q.get('method')==='ffm')setMethod('ffm');
   const ph=parseInt(q.get('phase'),10);if(ph>=0&&ph<PH.length)jump(ph);
   const m=q.get('mode');if(m==='quiz'||m==='ai')setMode(m);const qs=q.get('quiz');if(m==='quiz'&&QSETS.some(s=>s.id===qs))startQuiz(qs)}
+// Google Fonts serves Korean in unicode-range chunks per weight; until a chunk arrives a single
+// glyph (e.g. 교) can render in a fallback face. Load every chunk the UI text needs first.
+function preloadFonts(){if(!document.fonts||!document.fonts.load)return Promise.resolve();
+  const txt=(document.body.innerText||'')+' AI 교관 질의응답 교범 FFM 매트 앵커 견인 패널 유도요원 복구 방식 콘크리트 캡';
+  return Promise.all([400,500,600,700].map(w=>document.fonts.load(w+' 14px "IBM Plex Sans KR"',txt).catch(()=>{})))}
+const fontsReady=Promise.race([preloadFonts(),new Promise(r=>setTimeout(r,2500))]);
+function revealWhenFontsReady(){fontsReady.then(()=>{const l=$('loading');if(!l)return;l.classList.add('gone');setTimeout(()=>l.remove(),600)})}
 app.last=performance.now();app.prevT=0;app.frames=0;
 function frame(now){const dt=clamp((now-app.last)/1000,0,0.1);app.last=now;
   if(app.playing&&!app.scrubbing){app.t+=dt*app.speed;if(app.t>=app.TT){app.t=app.TT;setPlay(false);if(app.mode==='learn')toast('복구 완료 · 「평가」에서 배운 내용을 확인해 보세요')}}
@@ -172,6 +179,6 @@ function frame(now){const dt=clamp((now-app.last)/1000,0,0.1);app.last=now;
   const alive=updParticles(dt);trackLearning(dt);qTimer();updateAudio(dt);
   const fx=app.t>T_BLAST&&app.t<T_BLAST+16;
   if(app.playing||app.camAnim||alive>0||fx||now-app.lastAct<1800||app.frames<3){updateSun();renderer.render(scene,camera);app.frames++;
-    if(app.frames===2){$('loading').classList.add('gone');setTimeout(()=>$('loading').remove(),600)}}
+    if(app.frames===2)revealWhenFontsReady()}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
